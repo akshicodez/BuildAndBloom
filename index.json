@@ -1,132 +1,73 @@
 {
-  "title": "BuildAndBloom",
-  "description": "Akshita Singhal’s collection of everyday objects designed in FormulaCAD.",
+  "title": "Build and Bloom",
+  "description": "A collection of parametric product and decor models built with FormulaCAD.",
+  "owner": {
+    "name": "akshicodez",
+    "bio": "Exploring parametric product design and creative modelling with FormulaCAD."
+  },
   "items": {
-    "phone-stand": {
-      "name": "Desktop Phone Stand",
-      "description": "An angled phone stand with an open cable path.",
-      "markdown": "A slot through the front shelf and another at the bottom of the backrest let a charging cable slide into place while the phone stays connected.\n\n[View the STL on GitHub](https://github.com/akshicodez/BuildAndBloom/blob/main/STL/phone-stand.stl)",
-      "file": "FCL/phone-stand.fclasm",
-      "image": "Images/phone-stand.png",
-      "tags": [
-        "desk",
-        "phone",
-        "charging"
-      ],
-      "features": [
-        "params",
-        "part",
-        "sketch",
-        "extrude"
-      ]
+    "candle-holder": {
+      "name": "Geometric Wireframe Candle Holder",
+      "description": "A multi-tiered geometric wireframe lantern with a central resting candle dish.",
+      "markdown": "Constructed from layered hexagonal wire chords and diagonal lattice struts across four Z-levels (Z0 through Z3). Utilizes polar trigonometric functions (`@CosDeg`, `@SinDeg`) and index-driven rotational stepping (`$index`) to build a symmetrical wireframe structure.",
+      "file": "FCL/candle-holder.fclasm",
+      "image": "Images/candle-holder.jpg",
+      "tags": [ "wireframe", "decor", "parametric", "lattice", "intermediate", "gemini" ],
+      "features": [ "params", "part", "qty", "newdef", "$index", "cylinder", "extrude", "sketch", "@CosDeg", "@SinDeg", "translate", "ry", "rz" ]
+    },
+    "cutlery-basket": {
+      "name": "Parametric Cutlery Caddy",
+      "description": "A wooden cutlery organizer featuring curved top profiles, internal compartment dividers, and an integrated dowel handle.",
+      "markdown": "Demonstrates subtractive circular profile extrusions to generate smooth top dips across outer walls and central dividers. Integrates indexed array placement (`qty=2`, `$index`) for front dividers and combines solid side arms with a top cylindrical dowel handle.",
+      "file": "FCL/cutlery-basket.fclasm",
+      "image": "Images/cutlery-basket.jpg",
+      "tags": [ "woodworking", "organizer", "caddy", "parametric", "intermediate", "gemini" ],
+      "features": [ "params", "part", "sketch", "rect", "circle", "extrude", "cylinder", "qty", "newdef", "$index", "rx", "rz", "translate" ]
     },
     "pen-stand": {
-      "name": "Hexagonal Pen Organiser",
-      "description": "Three hexagonal cups of different heights organise stationery on a shared base.",
-      "markdown": "The shortest cup has a cutaway for reaching an eraser or sharpener. An open-ended groove across the base holds a full-length pen.\n\n[View the STL on GitHub](https://github.com/akshicodez/BuildAndBloom/blob/main/STL/Pen-stand.stl)",
+      "name": "Triad Hexagonal Pen Stand",
+      "description": "Three hexagonal cups of different heights share a base with an open-ended pen groove and two small-item pockets.",
+      "markdown": "The cups are 120, 65 and 32 mm tall. A front cutaway in the shortest cup makes room for fingers to reach an eraser or sharpener. The groove runs across the front edge so a full-length pen can extend past both ends.",
       "file": "FCL/pen-stand.fclasm",
       "image": "Images/pen-stand.png",
-      "tags": [
-        "desk",
-        "stationery",
-        "organiser"
-      ],
-      "features": [
-        "params",
-        "part",
-        "sketch",
-        "extrude"
-      ]
+      "tags": [ "assembly", "organizer", "desk", "hexagon", "parametric", "beginner", "gemini" ],
+      "features": [ "assembly", "part", "params", "polygon", "extrude", "@vector", "translate" ]
+    },
+    "phone-stand": {
+      "name": "Desktop Phone Stand",
+      "description": "An angled desktop smartphone stand with rounded corners and open charging-cable slots.",
+      "markdown": "The backrest, front shelf and rear leg support the phone at a tilt. A 10 mm slot joins each circular cable opening to an outside edge: the front edge of the shelf and the bottom edge of the backrest. The cable can slide in sideways while the phone stays plugged in.",
+      "file": "FCL/phone-stand.fclasm",
+      "image": "Images/phone-stand.png",
+      "tags": [ "desk", "accessory", "phone-stand", "fillet", "beginner", "gemini" ],
+      "features": [ "params", "part", "sketch", "rect", "circle", "extrude", "rx", "translate", "filletradius" ]
     },
     "earbud-stand": {
       "name": "Earbud Stand",
-      "description": "A horizontal cable organiser with a raised cradle for wired earbuds.",
-      "markdown": "The earbud wires pass through slots in the upper rim, leaving the earpieces on top. The cable loops sit below, with wider exits in the base for the plug end.\n\n[View the STL on GitHub](https://github.com/akshicodez/BuildAndBloom/blob/main/STL/earbud-stand.stl)",
+      "description": "A horizontal organizer for wired earbuds with a raised cradle above a recessed cable spool.",
+      "markdown": "The earpieces rest on the upper cradle, with their wires passing through evenly spaced slots in its rim. The cable loops sit below, and the plug end passes through a wider opening in the base. A tapered support connects the cradle to the spool for single-piece printing.",
       "file": "FCL/earbud-stand.fclasm",
       "image": "Images/earbud-stand.png",
-      "tags": [
-        "earbuds",
-        "cable",
-        "organiser"
-      ],
-      "features": [
-        "params",
-        "part",
-        "sketch",
-        "extrude"
-      ]
+      "tags": [ "desk", "organizer", "earbuds", "cable", "parametric" ],
+      "features": [ "params", "part", "sketch", "extrude" ]
     },
     "bedside-perch": {
       "name": "Bedside Perch",
-      "description": "A bedside organiser for folded glasses, watches, bangles and rings.",
-      "markdown": "The bridge of a folded pair of glasses rests on a nose-shaped support. A lower side arm holds a watch or bangles, and a shallow tray collects rings and other small jewellery.\n\n[View the STL on GitHub](https://github.com/akshicodez/BuildAndBloom/blob/main/STL/bedside-perch.stl)",
+      "description": "A bedside organizer for folded glasses, watches, bangles and rings.",
+      "markdown": "Folded glasses slide over the upright with their bridge resting on a nose-shaped support. A lower cylindrical arm holds a watch or bangles, while the shallow tray underneath has a raised rim to contain rings and small jewellery.",
       "file": "FCL/bedside-perch.fclasm",
       "image": "Images/bedside-perch.png",
-      "tags": [
-        "bedside",
-        "glasses",
-        "jewellery"
-      ],
-      "features": [
-        "params",
-        "part",
-        "sketch"
-      ]
+      "tags": [ "organizer", "glasses", "jewellery", "bedside", "parametric" ],
+      "features": [ "params", "part", "sketch" ]
     },
     "soap-stand": {
       "name": "Soap Stand",
-      "description": "A two-piece soap dish with a level rack above a sloping drainage tray.",
-      "markdown": "The removable rack lifts out for cleaning. Beneath it, the basin slopes towards a front outlet and projecting spout.\n\n[View the STL on GitHub](https://github.com/akshicodez/BuildAndBloom/blob/main/STL/soap-stand.stl)",
+      "description": "A two-piece soap dish with a removable level rack and a sloped drainage tray.",
+      "markdown": "Nine rounded ribs support the soap above the basin. Four pads hold the rack level while the floor slopes 3° towards the front collector and the outlet slopes 5° towards the spout. The rack lifts out so the tray can be cleaned.",
       "file": "FCL/soap-stand.fclasm",
       "image": "Images/soap-stand.png",
-      "tags": [
-        "bathroom",
-        "drainage",
-        "removable-rack"
-      ],
-      "features": [
-        "params",
-        "part",
-        "sketch",
-        "extrude"
-      ]
-    },
-    "cutlery-basket": {
-      "name": "Cutlery Caddy",
-      "description": "A carrying caddy with curved compartment walls and a top handle.",
-      "markdown": "Inner dividers separate the cutlery, and a cylindrical handle spans the two side supports.\n\n[View the STL on GitHub](https://github.com/akshicodez/BuildAndBloom/blob/main/STL/cutlery-basket.stl)",
-      "file": "FCL/cutlery-basket.fclasm",
-      "image": "Images/cutlery-basket.jpg",
-      "tags": [
-        "kitchen",
-        "storage",
-        "caddy"
-      ],
-      "features": [
-        "params",
-        "part",
-        "sketch",
-        "extrude",
-        "cylinder"
-      ]
-    },
-    "candle-holder": {
-      "name": "Geometric Wireframe Candle Holder",
-      "description": "A tiered hexagonal frame around a central candle platform.",
-      "markdown": "Horizontal members and diagonal struts repeat around the central platform to form the open lattice.\n\n[View the STL on GitHub](https://github.com/akshicodez/BuildAndBloom/blob/main/STL/candle-holder.stl)",
-      "file": "FCL/candle-holder.fclasm",
-      "image": "Images/candle-holder.jpg",
-      "tags": [
-        "decor",
-        "wireframe",
-        "lattice"
-      ],
-      "features": [
-        "params",
-        "part",
-        "qty",
-        "cylinder"
-      ]
+      "tags": [ "bathroom", "drainage", "rack", "assembly", "parametric" ],
+      "features": [ "params", "part", "sketch", "extrude" ]
     }
   }
 }
