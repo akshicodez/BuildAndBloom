@@ -1,171 +1,212 @@
+#Env Assembly
 // =================================================================
 // Parametric Wooden Cutlery Stand (Caddy) in FormulaCAD (FCL)
 // =================================================================
 
+// -----------------------------------------------------------------
+// Parametric Dimensions (in mm)
+// -----------------------------------------------------------------
+param box_len:number=200 input=true name="Box Length" group="Box" unit="mm" min=140 max=350 step=10
+param box_wid:number=150 input=true name="Box Width" group="Box" unit="mm" min=110 max=250 step=10
+param box_ht:number=90 input=true name="Wall Height" group="Box" unit="mm" min=60 max=160 step=5
+param thk:number=10 input=true name="Wall Thickness" group="Box" unit="mm" min=6 max=18 step=1
+param base_thk:number=10 input=true name="Base Thickness" group="Box" unit="mm" min=6 max=18 step=1
+param dip:number=25 input=true name="Top Curve Dip" group="Box" unit="mm" min=5 max=45 step=5
 
-    // -------------------------------------------------------------
-    // Parametric Dimensions (in mm)
-    // -------------------------------------------------------------
-    params box_len=200, box_wid=150, box_ht=90, thk=10, base_thk=10
-    params dip=25, divider_y=60, div_ht=60
-    params leg_wid=25, leg_thk=10, handle_ht=190, handle_rad=10
+param front_bay_depth:number=50 input=true name="Front Bay Depth" group="Compartments" unit="mm" min=30 max=90 step=5
+param div_ht:number=60 input=true name="Front Divider Height" group="Compartments" unit="mm" min=30 max=120 step=5
+param drain_r:number=4 input=true name="Drain Hole Radius" group="Compartments" unit="mm" min=2 max=8 step=0.5
 
-    // Derived Parameters
-    params wall_len=@($box_len - 2 * $thk)
-    params R=@((($wall_len / 2) * ($wall_len / 2) + $dip * $dip) / (2 * $dip))
+param leg_wid:number=32 input=true name="Handle Upright Width" group="Handle" unit="mm" min=24 max=50 step=2
+param leg_thk:number=10 input=true name="Handle Upright Thickness" group="Handle" unit="mm" min=6 max=18 step=1
+param handle_ht:number=190 input=true name="Handle Height" group="Handle" unit="mm" min=140 max=280 step=10
+param handle_rad:number=10 input=true name="Handle Dowel Radius" group="Handle" unit="mm" min=6 max=14 step=1
 
-    // -------------------------------------------------------------
-    // 1. Base Plate
-    // -------------------------------------------------------------
-    part name=BasePlate
-        .translate = ((0, 0, 0))
+param foot_ht:number=6 input=true name="Foot Height" group="Base Feet" unit="mm" min=2 max=20 step=1
+param foot_rad:number=10 input=true name="Foot Radius" group="Base Feet" unit="mm" min=6 max=18 step=1
 
-        sketch name=base_sk
-            rect mode=2p p1=(0, 0) p2=($box_len, $box_wid)
-        endsketch
+// Derived Parameters
+params wall_len=@($box_len - 2 * $thk)
+params divider_y=@($thk + $front_bay_depth)
+params back_bay_depth=@($box_wid - $divider_y - 2 * $thk)
+params comp_wid=@(($wall_len - 2 * $thk) / 3)
+params R=@((($wall_len / 2) * ($wall_len / 2) + $dip * $dip) / (2 * $dip))
+params foot_inset=@($foot_rad + 6)
 
-        extrude profile=#base_sk distance=$base_thk mode=add
-    endpart
+// -----------------------------------------------------------------
+// 0. Elevated Corner Feet (Airflow & Countertop Clearance)
+// -----------------------------------------------------------------
+part name=CornerFoot qty=4
+    .translate = ((@choose($index, $foot_inset, $box_len - $foot_inset, $foot_inset, $box_len - $foot_inset), @choose($index, $foot_inset, $foot_inset, $box_wid - $foot_inset, $box_wid - $foot_inset), 0))
 
-    // -------------------------------------------------------------
-    // 2. Left Side Wall (Full Outer Depth)
-    // -------------------------------------------------------------
-    part name=LeftSideWall
-        .rx = 90
-        .rz = 90
-        .translate = ((0, 0, $base_thk))
+    cylinder height=$foot_ht radius=$foot_rad
+endpart
 
-        sketch name=left_sk
-            rect mode=2p p1=(0, 0) p2=($box_wid, $box_ht)
-        endsketch
+// -----------------------------------------------------------------
+// 1. Base Plate (with Compartment Drainage / Ventilation Holes)
+// -----------------------------------------------------------------
+part name=BasePlate
+    .translate = ((0, 0, $foot_ht))
 
-        extrude profile=#left_sk distance=$thk mode=add
-    endpart
+    sketch name=base_sk
+        rect mode=2p p1=(0, 0) p2=($box_len, $box_wid)
 
-    // -------------------------------------------------------------
-    // 3. Right Side Wall (Full Outer Depth)
-    // -------------------------------------------------------------
-    part name=RightSideWall
-        .rx = 90
-        .rz = 90
-        .translate = ((@($box_len - $thk), 0, $base_thk))
+        // Front compartment drain holes
+        circle mode=cr c=($thk + ($index - 0.5) * $comp_wid + ($index - 1) * $thk, $thk + $front_bay_depth / 2) r=$drain_r qty=3
 
-        sketch name=right_sk
-            rect mode=2p p1=(0, 0) p2=($box_wid, $box_ht)
-        endsketch
+        // Back compartment drain holes
+        circle mode=cr c=($thk + ($index - 0.5) * $comp_wid + ($index - 1) * $thk, $divider_y + $thk + $back_bay_depth / 2) r=$drain_r qty=3
+    endsketch
 
-        extrude profile=#right_sk distance=$thk mode=add
-    endpart
+    extrude profile=#base_sk distance=$base_thk mode=add
+endpart
 
-    // -------------------------------------------------------------
-    // 4. Front Wall (Curved Top Dip)
-    // -------------------------------------------------------------
-    part name=FrontWall
-        .rx = 90
-        .translate = (($thk, $thk, $base_thk))
+// -----------------------------------------------------------------
+// 2. Left Side Wall (Full Outer Depth)
+// -----------------------------------------------------------------
+part name=LeftSideWall
+    .rx = 90
+    .rz = 90
+    .translate = ((0, 0, $foot_ht + $base_thk))
 
-        sketch name=front_sk
-            rect mode=2p p1=(0, 0) p2=($wall_len, $box_ht)
-        endsketch
+    sketch name=left_sk
+        rect mode=2p p1=(0, 0) p2=($box_wid, $box_ht)
+    endsketch
 
-        extrude profile=#front_sk distance=$thk mode=add
+    extrude profile=#left_sk distance=$thk mode=add
+endpart
 
-        sketch name=front_cut_sk
-            circle mode=cr c=(@($wall_len / 2), @($box_ht + $R - $dip)) r=$R
-        endsketch
+// -----------------------------------------------------------------
+// 3. Right Side Wall (Full Outer Depth)
+// -----------------------------------------------------------------
+part name=RightSideWall
+    .rx = 90
+    .rz = 90
+    .translate = (($box_len - $thk, 0, $foot_ht + $base_thk))
 
-        extrude profile=#front_cut_sk distance=$thk mode=cut
-    endpart
+    sketch name=right_sk
+        rect mode=2p p1=(0, 0) p2=($box_wid, $box_ht)
+    endsketch
 
-    // -------------------------------------------------------------
-    // 5. Back Wall (Curved Top Dip)
-    // -------------------------------------------------------------
-    part name=BackWall
-        .rx = 90
-        .translate = (($thk, $box_wid, $base_thk))
+    extrude profile=#right_sk distance=$thk mode=add
+endpart
 
-        sketch name=back_sk
-            rect mode=2p p1=(0, 0) p2=($wall_len, $box_ht)
-        endsketch
+// -----------------------------------------------------------------
+// 4. Front Wall (Curved Top Dip)
+// -----------------------------------------------------------------
+part name=FrontWall
+    .rx = 90
+    .translate = (($thk, $thk, $foot_ht + $base_thk))
 
-        extrude profile=#back_sk distance=$thk mode=add
+    sketch name=front_sk
+        rect mode=2p p1=(0, 0) p2=($wall_len, $box_ht)
+    endsketch
 
-        sketch name=back_cut_sk
-            circle mode=cr c=(@($wall_len / 2), @($box_ht + $R - $dip)) r=$R
-        endsketch
+    extrude profile=#front_sk distance=$thk mode=add
 
-        extrude profile=#back_cut_sk distance=$thk mode=cut
-    endpart
+    sketch name=front_cut_sk
+        circle mode=cr c=($wall_len / 2, $box_ht + $R - $dip) r=$R
+    endsketch
 
-    // -------------------------------------------------------------
-    // 6. Middle Divider Panel (Curved Top Dip)
-    // -------------------------------------------------------------
-    part name=MiddleDivider
-        .rx = 90
-        .translate = (($thk, @($divider_y + $thk), $base_thk))
+    extrude profile=#front_cut_sk distance=$thk mode=cut
+endpart
 
-        sketch name=mid_sk
-            rect mode=2p p1=(0, 0) p2=($wall_len, $box_ht)
-        endsketch
+// -----------------------------------------------------------------
+// 5. Back Wall (Curved Top Dip)
+// -----------------------------------------------------------------
+part name=BackWall
+    .rx = 90
+    .translate = (($thk, $box_wid, $foot_ht + $base_thk))
 
-        extrude profile=#mid_sk distance=$thk mode=add
+    sketch name=back_sk
+        rect mode=2p p1=(0, 0) p2=($wall_len, $box_ht)
+    endsketch
 
-        sketch name=mid_cut_sk
-            circle mode=cr c=(@($wall_len / 2), @($box_ht + $R - $dip)) r=$R
-        endsketch
+    extrude profile=#back_sk distance=$thk mode=add
 
-        extrude profile=#mid_cut_sk distance=$thk mode=cut
-    endpart
+    sketch name=back_cut_sk
+        circle mode=cr c=($wall_len / 2, $box_ht + $R - $dip) r=$R
+    endsketch
 
-    // -------------------------------------------------------------
-    // 7. Front Compartment Transverse Dividers (qty=2)
-    // -------------------------------------------------------------
-    part name=FrontDivider qty=2 newdef=true
-        .rx = 90
-        .rz = 90
-        .translate = ((@($thk + $index * ($wall_len / 3) - $thk / 2), $thk, $base_thk))
+    extrude profile=#back_cut_sk distance=$thk mode=cut
+endpart
 
-        sketch name=fdiv_sk
-            rect mode=2p p1=(0, 0) p2=(@($divider_y - $thk), $div_ht)
-        endsketch
+// -----------------------------------------------------------------
+// 6. Middle Divider Panel (Curved Top Dip)
+// -----------------------------------------------------------------
+part name=MiddleDivider
+    .rx = 90
+    .translate = (($thk, $divider_y + $thk, $foot_ht + $base_thk))
 
-        extrude profile=#fdiv_sk distance=$thk mode=add
-    endpart
+    sketch name=mid_sk
+        rect mode=2p p1=(0, 0) p2=($wall_len, $box_ht)
+    endsketch
 
-    // -------------------------------------------------------------
-    // 8. Fixed Handle Assembly
-    // -------------------------------------------------------------
-    // 8a. Left Upright Arm
-    part name=HandleLegLeft
-        .rx = 90
-        .rz = 90
-        .translate = ((@(- $leg_thk), @(($box_wid - $leg_wid) / 2), 0))
+    extrude profile=#mid_sk distance=$thk mode=add
 
-        sketch name=leg_l_sk
-            rect mode=2p p1=(0, 0) p2=($leg_wid, $handle_ht)
-        endsketch
+    sketch name=mid_cut_sk
+        circle mode=cr c=($wall_len / 2, $box_ht + $R - $dip) r=$R
+    endsketch
 
-        extrude profile=#leg_l_sk distance=$leg_thk mode=add
-    endpart
+    extrude profile=#mid_cut_sk distance=$thk mode=cut
+endpart
 
-    // 8b. Right Upright Arm
-    part name=HandleLegRight
-        .rx = 90
-        .rz = 90
-        .translate = (($box_len, @(($box_wid - $leg_wid) / 2), 0))
+// -----------------------------------------------------------------
+// 7. Equalized Front Compartment Transverse Dividers (qty=2)
+// -----------------------------------------------------------------
+part name=FrontDivider qty=2
+    .rx = 90
+    .rz = 90
+    .translate = (($thk + $index * $comp_wid + ($index - 1) * $thk, $thk, $foot_ht + $base_thk))
 
-        sketch name=leg_r_sk
-            rect mode=2p p1=(0, 0) p2=($leg_wid, $handle_ht)
-        endsketch
+    sketch name=fdiv_sk
+        rect mode=2p p1=(0, 0) p2=($front_bay_depth, $div_ht)
+    endsketch
 
-        extrude profile=#leg_r_sk distance=$leg_thk mode=add
-    endpart
+    extrude profile=#fdiv_sk distance=$thk mode=add
+endpart
 
-    // 8c. Top Wooden Dowel Handle
-    part name=HandleDowel
-        .ry = 90
-        .translate = ((@(- $leg_thk), @($box_wid / 2), @($handle_ht - $leg_wid / 2)))
+// -----------------------------------------------------------------
+// 8. Fixed Handle Assembly
+// -----------------------------------------------------------------
+// 8a. Left Upright Arm (Rounded Top + Dowel Bore)
+part name=HandleLegLeft
+    .rx = 90
+    .rz = 90
+    .translate = ((-$leg_thk, ($box_wid - $leg_wid) / 2, $foot_ht))
 
-        cylinder height=@($box_len + 2 * $leg_thk) radius=$handle_rad
-    endpart
+    sketch name=leg_l_sk
+        line mode=2p p1=(0, 0) p2=($leg_wid, 0)
+        line mode=2p p1=($leg_wid, 0) p2=($leg_wid, $handle_ht - $leg_wid / 2)
+        arc mode=3p p1=($leg_wid, $handle_ht - $leg_wid / 2) p2=($leg_wid / 2, $handle_ht) p3=(0, $handle_ht - $leg_wid / 2)
+        line mode=2p p1=(0, $handle_ht - $leg_wid / 2) p2=(0, 0)
+        circle mode=cr c=($leg_wid / 2, $handle_ht - $leg_wid / 2) r=$handle_rad
+    endsketch
 
+    extrude profile=#leg_l_sk distance=$leg_thk mode=add
+endpart
+
+// 8b. Right Upright Arm (Rounded Top + Dowel Bore)
+part name=HandleLegRight
+    .rx = 90
+    .rz = 90
+    .translate = (($box_len, ($box_wid - $leg_wid) / 2, $foot_ht))
+
+    sketch name=leg_r_sk
+        line mode=2p p1=(0, 0) p2=($leg_wid, 0)
+        line mode=2p p1=($leg_wid, 0) p2=($leg_wid, $handle_ht - $leg_wid / 2)
+        arc mode=3p p1=($leg_wid, $handle_ht - $leg_wid / 2) p2=($leg_wid / 2, $handle_ht) p3=(0, $handle_ht - $leg_wid / 2)
+        line mode=2p p1=(0, $handle_ht - $leg_wid / 2) p2=(0, 0)
+        circle mode=cr c=($leg_wid / 2, $handle_ht - $leg_wid / 2) r=$handle_rad
+    endsketch
+
+    extrude profile=#leg_r_sk distance=$leg_thk mode=add
+endpart
+
+// 8c. Top Wooden Dowel Handle
+part name=HandleDowel
+    .ry = 90
+    .translate = ((-$leg_thk, $box_wid / 2, $foot_ht + $handle_ht - $leg_wid / 2))
+
+    cylinder height=@($box_len + 2 * $leg_thk) radius=$handle_rad
+endpart

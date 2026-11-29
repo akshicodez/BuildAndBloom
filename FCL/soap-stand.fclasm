@@ -1,0 +1,200 @@
+#Env Assembly
+
+// Functional Two-Piece Soap Dish Assembly (Sloped Drain Tray + Removable Crowned Rack)
+
+param dish_len:number=135 input=true name="Dish Length" group="Overall" unit="mm" min=95 max=200 step=5
+param dish_wid:number=95 input=true name="Dish Width" group="Overall" unit="mm" min=70 max=140 step=5
+param dish_h:number=24 input=true name="Tray Body Height" group="Overall" unit="mm" min=16 max=40 step=1
+param wall_thk:number=7 input=true name="Wall Thickness" group="Overall" unit="mm" min=4 max=12 step=1
+param base_thk:number=5.5 input=true name="Min Floor Thickness" group="Overall" unit="mm" min=4 max=10 step=0.5
+param corner_r:number=16 input=true name="Corner Radius" group="Overall" unit="mm" min=6 max=30 step=1
+param foot_h:number=2.5 input=true name="Corner Foot Height" group="Overall" unit="mm" min=1 max=6 step=0.5
+
+param slope_deg:number=3 input=true name="Basin Floor Slope" group="Water Outlet" unit="deg" min=1 max=7 step=0.5
+param spout_slope_deg:number=5 input=true name="Outlet Channel Slope" group="Water Outlet" unit="deg" min=1 max=10 step=0.5
+param channel_wid:number=18 input=true name="Outlet Channel Width" group="Water Outlet" unit="mm" min=10 max=36 step=2
+param spout_proj:number=16 input=true name="Spout Projection" group="Water Outlet" unit="mm" min=6 max=30 step=2
+param spout_lift:number=1.5 input=true name="Spout Underside Lift" group="Water Outlet" unit="mm" min=0.5 max=4 step=0.5
+
+param rib_count:number=9 input=true name="Stripe Count" group="Rest Stripes" min=3 max=15 step=1
+param rib_wid:number=5 input=true name="Stripe Width" group="Rest Stripes" unit="mm" min=3 max=10 step=0.5
+param rib_h:number=6 input=true name="Stripe Height" group="Rest Stripes" unit="mm" min=3 max=12 step=0.5
+param rib_pitch:number=11 input=true name="Stripe Pitch" group="Rest Stripes" unit="mm" min=6 max=20 step=1
+
+// Basin geometry & slope guards
+params basin_len=@($dish_len - 2*$wall_thk)
+params basin_wid=@($dish_wid - 2*$wall_thk)
+params inner_r=@Clamp($corner_r - $wall_thk, 2, @Min($basin_len, $basin_wid)/2 - 2)
+params rim_top_z=@($foot_h + $dish_h)
+params max_rise=@Max(1.0, $dish_h - $base_thk - 8.0)
+params floor_rise=@Min($basin_wid * @TanDeg($slope_deg), $max_rise)
+params eff_slope_deg=@ATanDeg($floor_rise / $basin_wid)
+params floor_front_z=@($foot_h + $base_thk)
+params floor_back_z=@($floor_front_z + $floor_rise)
+params floor_mid_z=@(($floor_front_z + $floor_back_z)/2)
+params basin_slope_half_y=@(($basin_wid/2) / @CosDeg($eff_slope_deg))
+
+// Spout & outlet channel guards
+params gutter=8
+params spout_wid=@($channel_wid + 12)
+params spout_bottom_z=@($foot_h + $spout_lift)
+params spout_top_z=@Min($rim_top_z, $floor_front_z + 8)
+params spout_h=@Max(4, $spout_top_z - $spout_bottom_z)
+params z_chan_in=@($floor_front_z - 1.0)
+params spout_run=@($wall_thk + $spout_proj)
+params max_chan_drop=@Max(0.4, $z_chan_in - ($spout_bottom_z + 2.2))
+params chan_drop=@Min(($spout_run + 3) * @TanDeg($spout_slope_deg), $max_chan_drop)
+params eff_spout_slope=@ATanDeg($chan_drop / ($spout_run + 3))
+params chan_len_3d=@(($spout_run + 6) / @CosDeg($eff_spout_slope))
+params chan_mid_y=@(-$basin_wid/2 - $spout_run/2)
+params chan_mid_z=@($z_chan_in - ($spout_run/2) * @TanDeg($eff_spout_slope))
+
+// Corner foot parameters
+params foot_r=@Clamp($corner_r * 0.45, 3.5, 8)
+params foot_x=@($dish_len/2 - $corner_r*0.75)
+params foot_y=@($dish_wid/2 - $corner_r*0.75)
+
+// Removable rack & stripe guards
+params rack_seat_z=@($floor_back_z + 1.5)
+params rack_clear=1.0
+params side_clear=8.0
+params max_rib_span=@Max(20, $basin_len - 2*$side_clear)
+params eff_rib_wid=@Min($rib_wid, $max_rib_span/4)
+params eff_rib_pitch=@Max($eff_rib_wid + 2.0, $rib_pitch)
+params eff_rib_count=@Min($rib_count, @Max(2, @Floor(($max_rib_span - $eff_rib_wid)/$eff_rib_pitch) + 1))
+params rib_start_x=@(-($eff_rib_count - 1)*$eff_rib_pitch/2)
+params eff_rib_h=@Clamp($rib_h, 2.5, @Max(2.5, $rim_top_z - $rack_seat_z - 4.0))
+params rib_r=@(@Min($eff_rib_wid, $eff_rib_h) * 0.42)
+params rib_len=@Max(24, $basin_wid - 2*$gutter)
+params crossbar_w=5
+params crossbar_inset=6
+params crossbar_y=@Min($rib_len/2 - $crossbar_inset - $crossbar_w/2, @Max(6, $basin_wid/2 - $inner_r - $crossbar_w/2 - 1))
+params crossbar_h=@Min(2.5, $eff_rib_h * 0.45)
+params crossbar_r=@Max(0.1, $crossbar_h * 0.35)
+params crossbar_len=@($basin_len - 2*$rack_clear)
+
+// 1. Sloped Self-Draining Soap Tray
+part name=SoapTray
+    .translate = ((0, 0, 0))
+
+    // Outer tray body first so it forms the single base solid, with rounded outer top rim
+    sketch name=OuterBody on=@PlaneVor(((0,0,1)), (0,0,$foot_h))
+        rect mode=2p p1=(-$dish_len/2, -$dish_wid/2) p2=($dish_len/2, $dish_wid/2) fr=$corner_r
+    endsketch
+    extrude profile=#OuterBody distance=$dish_h mode=add
+    fillet3d name=OuterRimFillet edge="edges.top[0]" radius=1.0
+
+    // Four underside corner feet (keeps base elevated off wet sink deck)
+    sketch name=FootFL
+        circle mode=cr c=(-$foot_x, -$foot_y) r=$foot_r
+    endsketch
+    extrude profile=#FootFL distance=@($foot_h + 0.5) mode=add
+
+    sketch name=FootFR
+        circle mode=cr c=($foot_x, -$foot_y) r=$foot_r
+    endsketch
+    extrude profile=#FootFR distance=@($foot_h + 0.5) mode=add
+
+    sketch name=FootBL
+        circle mode=cr c=(-$foot_x, $foot_y) r=$foot_r
+    endsketch
+    extrude profile=#FootBL distance=@($foot_h + 0.5) mode=add
+
+    sketch name=FootBR
+        circle mode=cr c=($foot_x, $foot_y) r=$foot_r
+    endsketch
+    extrude profile=#FootBR distance=@($foot_h + 0.5) mode=add
+
+    // Raised front drainage spout lip (-Y side)
+    sketch name=SpoutLip on=@PlaneVor(((0,0,1)), (0,0,$spout_bottom_z))
+        rect mode=2p p1=(-$spout_wid/2, -$dish_wid/2 - $spout_proj) p2=($spout_wid/2, -$dish_wid/2 + $wall_thk) fr=4
+    endsketch
+    extrude profile=#SpoutLip distance=$spout_h mode=add
+
+    // Vertical upper basin walls down to high end of floor
+    sketch name=BasinPocket on=@PlaneVor(((0,0,1)), (0,0,$floor_back_z))
+        rect mode=2p p1=(-$basin_len/2, -$basin_wid/2) p2=($basin_len/2, $basin_wid/2) fr=$inner_r
+    endsketch
+    extrude profile=#BasinPocket distance=@($rim_top_z - $floor_back_z + 2) mode=cut
+
+    // Sloped basin floor draining toward -Y front gutter (local X -> -Y, local Y -> +X)
+    sketch name=BasinSlope on=@PlaneVor(((0, -@SinDeg($eff_slope_deg), @CosDeg($eff_slope_deg))), (0, 0, $floor_mid_z))
+        rect mode=2p p1=(-$basin_slope_half_y, -$basin_len/2) p2=($basin_slope_half_y, $basin_len/2) fr=$inner_r
+    endsketch
+    extrude profile=#BasinSlope distance=@($floor_rise + 6) mode=cut
+
+    // Two-stage front collector sump funneling gutter water to center outlet
+    sketch name=CollectorOuter on=@PlaneVor(((0,0,1)), (0,0,$floor_front_z - 0.5))
+        rect mode=2p p1=(-$basin_len/2 + $inner_r/2, -$basin_wid/2) p2=($basin_len/2 - $inner_r/2, -$basin_wid/2 + $gutter) fr=2
+    endsketch
+    extrude profile=#CollectorOuter distance=@($floor_rise + 4) mode=cut
+
+    sketch name=CollectorCenter on=@PlaneVor(((0,0,1)), (0,0,$floor_front_z - 1.0))
+        rect mode=2p p1=(-$channel_wid*1.1, -$basin_wid/2 - 1) p2=($channel_wid*1.1, -$basin_wid/2 + $gutter) fr=3
+    endsketch
+    extrude profile=#CollectorCenter distance=@($floor_rise + 4) mode=cut
+
+    // Sloped water outlet channel through front wall and spout (local X -> -Y, local Y -> +X)
+    sketch name=OutletChannel on=@PlaneVor(((0, -@SinDeg($eff_spout_slope), @CosDeg($eff_spout_slope))), (0, $chan_mid_y, $chan_mid_z))
+        rect mode=2p p1=(-$chan_len_3d/2, -$channel_wid/2) p2=($chan_len_3d/2, $channel_wid/2) fr=2
+    endsketch
+    extrude profile=#OutletChannel distance=@($rim_top_z - $z_chan_in + 10) mode=cut
+
+    // Underside drip-break kerf behind spout tip
+    sketch name=SpoutDripKerf on=@PlaneVor(((0,0,1)), (0,0,$spout_bottom_z - 0.5))
+        rect mode=2p p1=(-$spout_wid/2 - 1, -$dish_wid/2 - $spout_proj + 2.0) p2=($spout_wid/2 + 1, -$dish_wid/2 - $spout_proj + 4.5)
+    endsketch
+    extrude profile=#SpoutDripKerf distance=1.5 mode=cut
+
+    // Four corner support ledges keeping removable rack level above sloped floor
+    sketch name=PadFL on=@PlaneVor(((0,0,1)), (0,0,$floor_front_z - 0.5))
+        rect mode=2p p1=(-$basin_len/2 - 1, -$crossbar_y - $crossbar_w/2 - 2) p2=(-$basin_len/2 + 6, -$crossbar_y + $crossbar_w/2 + 2) fr=1.5
+    endsketch
+    extrude profile=#PadFL distance=@($rack_seat_z - ($floor_front_z - 0.5)) mode=add
+
+    sketch name=PadFR on=@PlaneVor(((0,0,1)), (0,0,$floor_front_z - 0.5))
+        rect mode=2p p1=($basin_len/2 - 6, -$crossbar_y - $crossbar_w/2 - 2) p2=($basin_len/2 + 1, -$crossbar_y + $crossbar_w/2 + 2) fr=1.5
+    endsketch
+    extrude profile=#PadFR distance=@($rack_seat_z - ($floor_front_z - 0.5)) mode=add
+
+    sketch name=PadBL on=@PlaneVor(((0,0,1)), (0,0,$floor_front_z - 0.5))
+        rect mode=2p p1=(-$basin_len/2 - 1, $crossbar_y - $crossbar_w/2 - 2) p2=(-$basin_len/2 + 6, $crossbar_y + $crossbar_w/2 + 2) fr=1.5
+    endsketch
+    extrude profile=#PadBL distance=@($rack_seat_z - ($floor_front_z - 0.5)) mode=add
+
+    sketch name=PadBR on=@PlaneVor(((0,0,1)), (0,0,$floor_front_z - 0.5))
+        rect mode=2p p1=($basin_len/2 - 6, $crossbar_y - $crossbar_w/2 - 2) p2=($basin_len/2 + 1, $crossbar_y + $crossbar_w/2 + 2) fr=1.5
+    endsketch
+    extrude profile=#PadBR distance=@($rack_seat_z - ($floor_front_z - 0.5)) mode=add
+
+endpart
+
+// 2. Removable Striped Soap Rest Rack (Crowned Ribs + Recessed Crossbars)
+part name=SoapRack
+    .rx = 90
+    .translate = ((0, $rib_len/2, $rack_seat_z))
+
+    // First stripe establishes a single base solid for the crossbars to bridge
+    sketch name=FirstRib
+        rect mode=2p p1=($rib_start_x - $eff_rib_wid/2, 0) p2=($rib_start_x + $eff_rib_wid/2, $eff_rib_h) fr=$rib_r
+    endsketch
+    extrude profile=#FirstRib distance=$rib_len mode=add
+
+    // Recessed crossbars tying all stripes together and seating on tray ledges
+    sketch name=RackCrossbar1 on=@PlaneVor(((0,0,1)), (0,0,$rib_len/2 - $crossbar_y - $crossbar_w/2))
+        rect mode=2p p1=(-$crossbar_len/2, 0) p2=($crossbar_len/2, $crossbar_h) fr=$crossbar_r
+    endsketch
+    extrude profile=#RackCrossbar1 distance=$crossbar_w mode=add
+
+    sketch name=RackCrossbar2 on=@PlaneVor(((0,0,1)), (0,0,$rib_len/2 + $crossbar_y - $crossbar_w/2))
+        rect mode=2p p1=(-$crossbar_len/2, 0) p2=($crossbar_len/2, $crossbar_h) fr=$crossbar_r
+    endsketch
+    extrude profile=#RackCrossbar2 distance=$crossbar_w mode=add
+
+    // Remaining crowned longitudinal stripes unioned onto the crossbars
+    sketch name=OtherRibs
+        rect mode=2p p1=($rib_start_x + $index*$eff_rib_pitch - $eff_rib_wid/2, 0) p2=($rib_start_x + $index*$eff_rib_pitch + $eff_rib_wid/2, $eff_rib_h) fr=$rib_r qty=@($eff_rib_count - 1)
+    endsketch
+    extrude profile=#OtherRibs distance=$rib_len mode=add
+
+endpart

@@ -1,41 +1,67 @@
-params stand_width=75, wall_thk=8, cable_hole_r=10
+#Env Assembly
 
+params stand_width=75, wall_thk=8, corner_r=4
+params tilt_deg=30, spine_z=35, back_height=110, shelf_depth=30
+params cable_hole_r=10, cable_slot_w=10
+params cut_over=5, cut_z_pad=1, view_rz=180
 
-    // 1. Main BackRest: Extended down to y = -40 to meet the desk plane (Z = 0)
-    part name=BackRest
-        .rx = 120
-        .translate = ((0, 0, 35))
+// Derived angles, desk-contact lengths, and centered hole positions
+params back_rx=@(90 + $tilt_deg), shelf_rx=$tilt_deg
+params rear_leg_len=@($spine_z / @SinDeg($tilt_deg))
+params back_drop=@(($spine_z - $wall_thk * @SinDeg($tilt_deg)) / @CosDeg($tilt_deg))
+params back_hole_y=@(-$back_drop / 2), shelf_hole_y=@($shelf_depth / 2)
 
-        sketch name=BackRestSketch
-            rect mode=2p p1=(-37.5, -40) p2=(37.5, 110) filletradius=4
-            circle mode=cr c=(0, -20) r=$cable_hole_r
-        endsketch
+// 1. Main BackRest: Extended down to meet the desk plane (Z = 0)
+part name=BackRest
+    .rx = $back_rx
+    .translate = ((0, 0, $spine_z))
+    .rz = $view_rz
 
-        extrude profile=#BackRestSketch distance=$wall_thk mode=add
-    endpart
+    sketch name=BackRestSketch
+        rect mode=2p p1=(-$stand_width/2, -$back_drop) p2=($stand_width/2, $back_height) filletradius=$corner_r
+        circle mode=cr c=(0, $back_hole_y) r=$cable_hole_r
+    endsketch
 
-    // 2. Front Shelf: Forward segment of the cross-member (y from 0 to 30)
-    part name=FrontShelf
-        .rx = 30
-        .translate = ((0, 0, 35))
+    extrude profile=#BackRestSketch distance=$wall_thk mode=add
 
-        sketch name=FrontShelfSketch
-            rect mode=2p p1=(-37.5, 0) p2=(37.5, 30) filletradius=4
-            circle mode=cr c=(0, 15) r=$cable_hole_r
-        endsketch
+    // Bottom-entry slot into the circular hole for an already-plugged-in cable
+    sketch name=BackRestSlotSketch on=@PlaneVor(((0,0,1)), (0,0,-$cut_z_pad))
+        rect mode=2p p1=(-$cable_slot_w/2, -$back_drop - $cut_over) p2=($cable_slot_w/2, $back_hole_y)
+    endsketch
 
-        extrude profile=#FrontShelfSketch distance=$wall_thk mode=add
-    endpart
+    extrude profile=#BackRestSlotSketch distance=@($wall_thk + 2*$cut_z_pad) mode=cut
+endpart
 
-    // 3. Rear Leg: Rearward segment of the cross-member on the SAME plane (y from -70 to 0)
-    part name=RearLeg
-        .rx = 30
-        .translate = ((0, 0, 35))
+// 2. Front Shelf: Forward segment of the cross-member
+part name=FrontShelf
+    .rx = $shelf_rx
+    .translate = ((0, 0, $spine_z))
+    .rz = $view_rz
 
-        sketch name=RearLegSketch
-            rect mode=2p p1=(-37.5, -70) p2=(37.5, 0) filletradius=4
-        endsketch
+    sketch name=FrontShelfSketch
+        rect mode=2p p1=(-$stand_width/2, 0) p2=($stand_width/2, $shelf_depth) filletradius=$corner_r
+        circle mode=cr c=(0, $shelf_hole_y) r=$cable_hole_r
+    endsketch
 
-        extrude profile=#RearLegSketch distance=$wall_thk mode=add
-    endpart
+    extrude profile=#FrontShelfSketch distance=$wall_thk mode=add
 
+    // Front-entry slot into the circular hole for an already-plugged-in cable
+    sketch name=FrontShelfSlotSketch on=@PlaneVor(((0,0,1)), (0,0,-$cut_z_pad))
+        rect mode=2p p1=(-$cable_slot_w/2, $shelf_hole_y) p2=($cable_slot_w/2, $shelf_depth + $cut_over)
+    endsketch
+
+    extrude profile=#FrontShelfSlotSketch distance=@($wall_thk + 2*$cut_z_pad) mode=cut
+endpart
+
+// 3. Rear Leg: Rearward segment of the cross-member on the same plane down to Z = 0
+part name=RearLeg
+    .rx = $shelf_rx
+    .translate = ((0, 0, $spine_z))
+    .rz = $view_rz
+
+    sketch name=RearLegSketch
+        rect mode=2p p1=(-$stand_width/2, -$rear_leg_len) p2=($stand_width/2, 0) filletradius=$corner_r
+    endsketch
+
+    extrude profile=#RearLegSketch distance=$wall_thk mode=add
+endpart

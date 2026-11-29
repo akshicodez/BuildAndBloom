@@ -1,0 +1,95 @@
+#Env Assembly
+
+param tray_len:number=190 input=true name="Tray Length" group="Base Tray" unit="mm" min=150 max=240 step=5
+param tray_wid:number=110 input=true name="Tray Width" group="Base Tray" unit="mm" min=85 max=150 step=5
+param tray_h:number=20 input=true name="Tray Height" group="Base Tray" unit="mm" min=14 max=30 step=1
+param rim_thk:number=12 input=true name="Rim Thickness" group="Base Tray" unit="mm" min=8 max=18 step=1
+param floor_thk:number=10 input=true name="Floor Thickness" group="Base Tray" unit="mm" min=5 max=16 step=1
+param tray_r:number=46 input=true name="Tray Corner Radius" group="Base Tray" unit="mm" min=24 max=52 step=1
+
+param nose_x:number=-34 input=true name="Nose Offset X" group="Nose Rest" unit="mm" min=-55 max=-15 step=1
+param ped_y:number=36 input=true name="Column Center Y" group="Nose Rest" unit="mm" min=22 max=40 step=1
+param nose_h:number=176 input=true name="Total Perch Height" group="Nose Rest" unit="mm" min=150 max=210 step=2
+
+param arm_z:number=60 input=true name="Watch Bar Bottom Z" group="Watch Bar" unit="mm" min=32 max=72 step=1
+param arm_r:number=13.5 input=true name="Watch Bar Radius" group="Watch Bar" unit="mm" min=11 max=20 step=0.5
+param arm_left_ext:number=0 input=true name="Left Arm Extension" group="Watch Bar" unit="mm" min=0 max=50 step=1
+param arm_end_x:number=72 input=true name="Watch Bar Right Tip X" group="Watch Bar" unit="mm" min=40 max=110 step=2
+
+params h_scale=@($nose_h / 176)
+params arm_start_x=@($nose_x - $arm_left_ext)
+params arm_len=@($arm_end_x - $arm_start_x)
+
+// 1. Catch-all stadium tray with rounded outer edges and recessed pocket
+part name=CatchAllTray
+    sketch name=TrayOuter
+        rect mode=plw point1=(-$tray_len/2, -$tray_wid/2) length=$tray_len width=$tray_wid filletradius=$tray_r
+    endsketch
+
+    extrude profile=#TrayOuter distance=$tray_h mode=add
+
+    fillet3d name=TrayBottomRound edge="edges.bottom[0]" radius=4
+    fillet3d name=TrayTopRound edge="edges.top[0]" radius=3
+
+    sketch name=TrayPocket on=@PlaneVor(((0,0,1)), (0, 0, $floor_thk))
+        rect mode=plw point1=(-$tray_len/2 + $rim_thk, -$tray_wid/2 + $rim_thk) length=@($tray_len - 2 * $rim_thk) width=@($tray_wid - 2 * $rim_thk) filletradius=@($tray_r - $rim_thk)
+    endsketch
+
+    extrude profile=#TrayPocket distance=@($tray_h - $floor_thk + 1) mode=cut
+endpart
+
+// 2. Column flaring into a widened, flattened upper blade for closed specs
+part name=GlassesRest
+    curve name=g0
+        ellipse c=($nose_x, $ped_y + 2, 5) majorradius=18 minorradius=15 normal=((0,0,1)) rotang=0
+    endcurve
+    curve name=g1
+        ellipse c=($nose_x, $ped_y + 2, 42 * $h_scale) majorradius=16.5 minorradius=14.5 normal=((0,0,1)) rotang=0
+    endcurve
+    curve name=g2
+        ellipse c=($nose_x, $ped_y + 2, 72 * $h_scale) majorradius=16 minorradius=14.5 normal=((0,0,1)) rotang=0
+    endcurve
+    curve name=g3
+        ellipse c=($nose_x, $ped_y + 2.5, 102 * $h_scale) majorradius=17 minorradius=10 normal=((0,0,1)) rotang=0
+    endcurve
+    curve name=g4
+        ellipse c=($nose_x, $ped_y + 3.5, 134 * $h_scale) majorradius=20 minorradius=6 normal=((0,0,1)) rotang=0
+    endcurve
+    curve name=g5
+        ellipse c=($nose_x, $ped_y + 3.5, $nose_h) majorradius=21 minorradius=5 normal=((0,0,1)) rotang=0
+    endcurve
+
+    loft name=ColumnLoft sections=[#g0,#g1,#g2,#g3,#g4,#g5] solid=true
+endpart
+
+// 3. Nose protrusion emerging smoothly below the upper blade to catch closed specs
+part name=NoseProtrusion
+    curve name=n0
+        ellipse c=($nose_x, $ped_y + 1, 90 * $h_scale) majorradius=6 minorradius=5 normal=((0,0,1)) rotang=0
+    endcurve
+    curve name=n1
+        ellipse c=($nose_x, $ped_y - 11, 96 * $h_scale) majorradius=13 minorradius=10 normal=((0,0,1)) rotang=0
+    endcurve
+    curve name=n2
+        ellipse c=($nose_x, $ped_y - 14, 106 * $h_scale) majorradius=16.5 minorradius=13 normal=((0,0,1)) rotang=0
+    endcurve
+    curve name=n3
+        ellipse c=($nose_x, $ped_y - 8, 118 * $h_scale) majorradius=13 minorradius=9.5 normal=((0,0,1)) rotang=0
+    endcurve
+    curve name=n4
+        ellipse c=($nose_x, $ped_y - 1, 129 * $h_scale) majorradius=10 minorradius=5.5 normal=((0,0,1)) rotang=0
+    endcurve
+    curve name=n5
+        ellipse c=($nose_x, $ped_y + 3, 142 * $h_scale) majorradius=8 minorradius=4 normal=((0,0,1)) rotang=0
+    endcurve
+
+    loft name=NoseLoft sections=[#n0,#n1,#n2,#n3,#n4,#n5] solid=true
+endpart
+
+// 4. Cylindrical watch bar positioned well below the specs rest area
+part name=WatchArm
+    .ry = 90
+    .translate = (($arm_start_x, $ped_y + 2, $arm_z + $arm_r))
+
+    cylinder radius=$arm_r height=$arm_len
+endpart

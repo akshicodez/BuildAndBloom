@@ -2,112 +2,84 @@
 
 // --- Global Design Parameters ---
 
-// Main wooden stand body
-params plate_w=80, plate_l=220, plate_t=12
-params tilt=22 // Leaning angle backward from vertical
+// Outer square cup box
+params box_size=96, box_corner_r=10, box_h=34, floor_t=5
+params cup_r=38 // 76 mm diameter circular cup cavity (10 mm minimum side wall)
+params notch_count=4, notch_w=10, notch_d=10 // 4 evenly spaced rim cable/plug exit notches
+params notch_r_in=@($cup_r - 2)
+params notch_r_out=@($box_size / 2 + 2)
 
-// Base support leg
-params leg_w=14
-params leg_len=80
-params leg_tip_h=10
-params leg_contact_s=75
+// Central vertical spool with 45-degree printable taper and integral retaining cap
+params spool_r=11
+params cap_r=25, cap_t=4.5
+params cap_lip_w=2.5, cap_lip_h=3.5
+params cap_clearance=10 // Vertical gap between box top rim and cap outer rim underside
+params taper_h=@($cap_r - $spool_r) // 14 mm height gives an exact 45-degree flare
+params taper_z1=@($box_h + $cap_clearance) // 44 mm: underside of cap outer rim
+params taper_z0=@($taper_z1 - $taper_h) // 30 mm: top of straight post / start of 45-deg cone
 
-// Front-face surface offset coordinates (for mounting hardware flush to the front face)
-params front_y_off=@(-$plate_t * @CosDeg($tilt))
-params front_z_off=@($plate_t * @SinDeg($tilt))
-
-// Earbud resting pins (brass dowels)
-params peg_r=1.8, peg_len=16
-params peg_tilt=5 // Slight upward tilt so earbuds cannot slip off
-
-// Middle cable splitter guide fork (pair of 2 pins)
-params mid_peg_r=1.3, mid_peg_len=11
-params mid_peg_y=125
-params mid_peg_spacing=7.5 // Gap between centers to guide the cord
-
-// Wooden wire wrap spool
-params spool_y=80
-params spool_post_r=9, spool_post_len=13
-params spool_cap_r=27, spool_cap_t=4.5
+// Evenly spaced radial slots around the cap lip periphery
+params slot_count=8, slot_w=3.5
+params slot_r_in=@($cap_r - $cap_lip_w - 2)
+params slot_r_out=@($cap_r + 2)
 
 
 // --- Components ---
 
-// 1. Main Wooden Plate
-part name=MainPlate
-    .rx = @(90 - $tilt)
-
-    sketch name=PlateProfile
-        rect point1=@point(-$plate_w/2, 0) point2=@point($plate_w/2, $plate_l) mode=2p filletradius=6
+// 1. Square Cup Box with 4 Evenly Spaced Rim Notches
+part name=BoxBody
+    sketch name=FloorProfile
+        rect point1=@point(-$box_size/2, -$box_size/2) point2=@point($box_size/2, $box_size/2) mode=2p filletradius=$box_corner_r
     endsketch
-    
-    extrude profile=#PlateProfile distance=$plate_t mode=add
+
+    extrude profile=#FloorProfile distance=$floor_t mode=add
+
+    sketch name=WallProfile
+        rect point1=@point(-$box_size/2, -$box_size/2) point2=@point($box_size/2, $box_size/2) mode=2p filletradius=$box_corner_r
+        circle centre=@point(0, 0) radius=$cup_r mode=cr
+    endsketch
+
+    extrude profile=#WallProfile distance=$box_h mode=add
+
+    sketch name=NotchProfile on=@PlaneVor(((0, 0, 1)), @point(0, 0, $box_h - $notch_d))
+        polygon name=RimNotch qty=$notch_count pointlist=[
+            @Rotate(@point($notch_r_in, -$notch_w / 2), ($index - 1) * 360 / $notch_count),
+            @Rotate(@point($notch_r_out, -$notch_w / 2), ($index - 1) * 360 / $notch_count),
+            @Rotate(@point($notch_r_out, $notch_w / 2), ($index - 1) * 360 / $notch_count),
+            @Rotate(@point($notch_r_in, $notch_w / 2), ($index - 1) * 360 / $notch_count)
+        ]
+    endsketch
+
+    extrude profile=#NotchProfile distance=@($notch_d + 2) mode=cut
 endpart
 
-// 2. Base Support Leg (Features the arched relief cutout on the underside)
-part name=BaseLeg
-    .ry = 90
+// 2. Integral Central Spool, 45-Degree Taper, Retaining Cap, and Slotted Earbud Cradle
+part name=SpoolWithCap
     .rx = 90
-    .translate = @vector(-$leg_w/2, 0, 0)
 
-    sketch name=LegProfile
-        pline pointlist=[
+    sketch name=SpoolProfile
+        pline closed=true pointlist=[
             @point(0, 0),
-            @point(15, 0),
-            @point(38, 10),
-            @point(58, 0),
-            @point($leg_len, 0),
-            @point($leg_len, $leg_tip_h),
-            @point(@($leg_contact_s * @SinDeg($tilt)), @($leg_contact_s * @CosDeg($tilt)))
-        ] closed=true
+            @point($spool_r, 0),
+            @point($spool_r, $taper_z0),
+            @point($cap_r, $taper_z1),
+            @point($cap_r, $taper_z1 + $cap_t + $cap_lip_h),
+            @point($cap_r - $cap_lip_w, $taper_z1 + $cap_t + $cap_lip_h),
+            @point($cap_r - $cap_lip_w, $taper_z1 + $cap_t),
+            @point(0, $taper_z1 + $cap_t)
+        ]
     endsketch
-    
-    extrude profile=#LegProfile distance=$leg_w mode=add
-endpart
 
-// 3. Left Earbud Resting Pins (Angled cradle pair)
-part name=EarbudPegLeftOuter
-    .rx = @(90 - $tilt - $peg_tilt)
-    .translate = @vector(-26, @(172 * @SinDeg($tilt) + $front_y_off), @(172 * @CosDeg($tilt) + $front_z_off))
-    cylinder radius=$peg_r height=$peg_len
-endpart
+    revolve name=SpoolBody profile=#SpoolProfile axis=@vector(0, 1, 0) angle=360 mode=add
 
-part name=EarbudPegLeftInner
-    .rx = @(90 - $tilt - $peg_tilt)
-    .translate = @vector(-17, @(177 * @SinDeg($tilt) + $front_y_off), @(177 * @CosDeg($tilt) + $front_z_off))
-    cylinder radius=$peg_r height=$peg_len
-endpart
+    sketch name=CapLipSlotsProfile on=@PlaneVor(((0, 1, 0)), @point(0, $taper_z1 + $cap_t, 0))
+        polygon name=Slot qty=$slot_count pointlist=[
+            @Rotate(@point($slot_r_in, -$slot_w / 2), ($index - 1) * 360 / $slot_count),
+            @Rotate(@point($slot_r_out, -$slot_w / 2), ($index - 1) * 360 / $slot_count),
+            @Rotate(@point($slot_r_out, $slot_w / 2), ($index - 1) * 360 / $slot_count),
+            @Rotate(@point($slot_r_in, $slot_w / 2), ($index - 1) * 360 / $slot_count)
+        ]
+    endsketch
 
-// 4. Right Earbud Resting Pins (Angled cradle pair)
-part name=EarbudPegRightInner
-    .rx = @(90 - $tilt - $peg_tilt)
-    .translate = @vector(17, @(177 * @SinDeg($tilt) + $front_y_off), @(177 * @CosDeg($tilt) + $front_z_off))
-    cylinder radius=$peg_r height=$peg_len
-endpart
-
-part name=EarbudPegRightOuter
-    .rx = @(90 - $tilt - $peg_tilt)
-    .translate = @vector(26, @(172 * @SinDeg($tilt) + $front_y_off), @(172 * @CosDeg($tilt) + $front_z_off))
-    cylinder radius=$peg_r height=$peg_len
-endpart
-
-// 5. Middle Cable Guide Fork (Pair of 2 cylinders)
-part name=CableGuidePeg qty=2 newdef=true
-    .rx = @(90 - $tilt - $peg_tilt)
-    .translate = @vector(@(($index - 1.5) * $mid_peg_spacing), @($mid_peg_y * @SinDeg($tilt) + $front_y_off), @($mid_peg_y * @CosDeg($tilt) + $front_z_off))
-    cylinder radius=$mid_peg_r height=$mid_peg_len
-endpart
-
-// 6. Wire Spool Core Post
-part name=SpoolPost
-    .rx = @(90 - $tilt)
-    .translate = @vector(0, @($spool_y * @SinDeg($tilt) + $front_y_off), @($spool_y * @CosDeg($tilt) + $front_z_off))
-    cylinder radius=$spool_post_r height=$spool_post_len
-endpart
-
-// 7. Wire Spool Front Retaining Cap
-part name=SpoolCap
-    .rx = @(90 - $tilt)
-    .translate = @vector(0, @($spool_y * @SinDeg($tilt) + $front_y_off - $spool_post_len * @CosDeg($tilt)), @($spool_y * @CosDeg($tilt) + $front_z_off + $spool_post_len * @SinDeg($tilt)))
-    cylinder radius=$spool_cap_r height=$spool_cap_t
+    extrude profile=#CapLipSlotsProfile distance=@($cap_lip_h + 1) mode=cut
 endpart

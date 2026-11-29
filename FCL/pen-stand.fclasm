@@ -1,14 +1,34 @@
+#Env Assembly
+
 // =================================================================
 // PARAMETRIC CONFIGURATION FOR 3-COLUMN FLAT-TO-FLAT TRIAD
 // =================================================================
 params R_out=32            // Outer radius of each hexagonal cup
 params wall_thk=3          // Wall thickness of the cups
-params base_h=12           // Thick premium base plate
+params base_h=12           // Thick base plate height
+params base_margin=14      // Perimeter margin around outer cup vertices
 
-// Derived geometric parameters for flat-to-flat touching packing
+// Column heights and corner softening
+params tall_h=120, med_h=65, short_h=32
+params cup_corner_r=3, base_corner_r=5
+
+// Short cup thin floor (almost flush with base) and finger-access notch
+params short_floor_h=2     // Cup floor thickness above ThickBasePlate
+params scoop_w=20          // Width of front-right finger notch
+params scoop_lip=10        // Retaining lip height above short cup floor
+
+// Base desk-grip, ballast cavity, front active-pen slot, and side dishes
+params foot_r=6, foot_depth=1.5, foot_inset=14
+params ballast_r=16, ballast_depth=5
+params pen_slot_wid=10, pen_slot_depth=3.5
+params dish_r=16, dish_depth=7, dish_corner_r=3
+
+// Exact trig constants and derived packing geometry
+params cos30=@CosDeg(30)
+params sqrt3=@Sqrt(3)
 params R_in=@($R_out - $wall_thk)
-params D=@(2 * $R_out * 0.866025)   // Center-to-center distance between cups
-params R_tri=@($D / 1.73205)        // Distance from assembly center to cup centers
+params D=@(2 * $R_out * $cos30)   // Center-to-center distance between cups
+params R_tri=@($D / $sqrt3)        // Distance from assembly center to cup centers
 
 // Individual cup center offsets
 params tall_y=$R_tri
@@ -17,120 +37,181 @@ params med_y=@(-0.5 * $R_tri)
 params short_x=@(0.5 * $D)
 params short_y=@(-0.5 * $R_tri)
 
-// Base plate boundary radius
-params R_base=@($R_tri + $R_out + 6)
+// Derived base and feature coordinates
+params R_base=@($R_tri + $R_out + $base_margin)
+params R_foot=@($R_base - $foot_inset)
+params short_pocket_depth=@($short_h - $short_floor_h)
+params scoop_z=@($short_floor_h + $scoop_lip)
+params pen_slot_y=@(-0.5 * $R_tri - $R_out - 9)
+params dish_center_r=@(0.5 * ($R_tri + $R_base))
+params left_dish_x=@(-$dish_center_r * $cos30)
+params left_dish_y=@($dish_center_r * 0.5)
+params right_dish_x=@($dish_center_r * $cos30)
+params right_dish_y=@($dish_center_r * 0.5)
 
-// =================================================================
-// ASSEMBLY ENVIRONMENT
-// =================================================================
-assembly name=TriadPenStandNonInterfering
+// Local frame on ShortRightCup front-right face (270 deg to 330 deg)
+params scoop_cx=@(0.5 * $R_out * $cos30)
+params scoop_cy=@(-0.75 * $R_out)
+params scoop_tx=$cos30
+params scoop_ty=0.5
+params scoop_nx=0.5
+params scoop_ny=@(-$cos30)
+params scoop_hw=@($scoop_w / 2)
+params scoop_din=@(-$wall_thk - 3)
+params scoop_dout=3
 
-    // -------------------------------------------------------------
-    // 1. PREMIUM THICK HEXAGONAL BASE
-    // -------------------------------------------------------------
-    part name=ThickBasePlate
-        sketch name=BaseProfile
-            polygon pointlist=[
-                ($R_base, 0),
-                ($R_base * 0.5, $R_base * 0.866025),
-                (-$R_base * 0.5, $R_base * 0.866025),
-                (-$R_base, 0),
-                (-$R_base * 0.5, -$R_base * 0.866025),
-                ($R_base * 0.5, -$R_base * 0.866025)
-            ]
-        endsketch
-        
-        extrude profile=#BaseProfile distance=$base_h mode=add
-    endpart
+// -------------------------------------------------------------
+// 1. ALIGNED HEXAGONAL BASE WITH GRIP, BALLAST, PEN SLOT & DISHES
+// -------------------------------------------------------------
+part name=ThickBasePlate
+    // Rotated 30 deg to match cup triad (eliminates corner overhang)
+    sketch name=BaseProfile
+        polygon filletradius=$base_corner_r pointlist=[
+            (0, $R_base),
+            (-$R_base * $cos30, $R_base * 0.5),
+            (-$R_base * $cos30, -$R_base * 0.5),
+            (0, -$R_base),
+            ($R_base * $cos30, -$R_base * 0.5),
+            ($R_base * $cos30, $R_base * 0.5)
+        ]
+    endsketch
+    extrude profile=#BaseProfile distance=$base_h mode=add
 
-    // -------------------------------------------------------------
-    // 2. TALL BACK COLUMN (120mm) - Rotated 30° for Flat-to-Flat Contact
-    // -------------------------------------------------------------
-    part name=TallBackCup
-        .translate = @vector(0, $tall_y, $base_h)
+    // Three underside rubber-foot recesses (triangle layout prevents wobble)
+    sketch name=FootPockets
+        circle mode=cr centre=(0, $R_foot) radius=$foot_r
+        circle mode=cr centre=(-$R_foot * $cos30, -$R_foot * 0.5) radius=$foot_r
+        circle mode=cr centre=($R_foot * $cos30, -$R_foot * 0.5) radius=$foot_r
+    endsketch
+    extrude profile=#FootPockets distance=$foot_depth mode=cut
 
-        sketch name=TallProfile
-            // Outer Hexagon (Rotated 30 degrees)
-            polygon pointlist=[
-                ($R_out * 0.866025, $R_out * 0.5),
-                (0, $R_out),
-                (-$R_out * 0.866025, $R_out * 0.5),
-                (-$R_out * 0.866025, -$R_out * 0.5),
-                (0, -$R_out),
-                ($R_out * 0.866025, -$R_out * 0.5)
-            ]
-            // Inner Pocket (Rotated 30 degrees)
-            polygon pointlist=[
-                ($R_in * 0.866025, $R_in * 0.5),
-                (0, $R_in),
-                (-$R_in * 0.866025, $R_in * 0.5),
-                (-$R_in * 0.866025, -$R_in * 0.5),
-                (0, -$R_in),
-                ($R_in * 0.866025, -$R_in * 0.5)
-            ]
-        endsketch
-        
-        extrude profile=#TallProfile distance=120 mode=add
-    endpart
+    // Underside center ballast cavity for steel washers / coins
+    sketch name=BallastPocket
+        circle mode=cr centre=(0, 0) radius=$ballast_r
+    endsketch
+    extrude profile=#BallastPocket distance=$ballast_depth mode=cut
 
-    // -------------------------------------------------------------
-    // 3. MEDIUM FRONT-LEFT COLUMN (85mm) - Rotated 30° for Flat-to-Flat Contact
-    // -------------------------------------------------------------
-    part name=MediumLeftCup
-        .translate = @vector($med_x, $med_y, $base_h)
+    // Front apron active-pen resting channel (open through both side edges)
+    sketch name=PenRestSlot on=@PlaneVor(((0, 0, 1)), (0, 0, $base_h - $pen_slot_depth))
+        rect mode=plw point1=(-$R_base, $pen_slot_y - $pen_slot_wid / 2) length=@(2 * $R_base) width=$pen_slot_wid
+    endsketch
+    extrude profile=#PenRestSlot distance=@($pen_slot_depth + 1) mode=cut
 
-        sketch name=MediumProfile
-            // Outer Hexagon (Rotated 30 degrees)
-            polygon pointlist=[
-                ($R_out * 0.866025, $R_out * 0.5),
-                (0, $R_out),
-                (-$R_out * 0.866025, $R_out * 0.5),
-                (-$R_out * 0.866025, -$R_out * 0.5),
-                (0, -$R_out),
-                ($R_out * 0.866025, -$R_out * 0.5)
-            ]
-            // Inner Pocket (Rotated 30 degrees)
-            polygon pointlist=[
-                ($R_in * 0.866025, $R_in * 0.5),
-                (0, $R_in),
-                (-$R_in * 0.866025, $R_in * 0.5),
-                (-$R_in * 0.866025, -$R_in * 0.5),
-                (0, -$R_in),
-                ($R_in * 0.866025, -$R_in * 0.5)
-            ]
-        endsketch
-        
-        extrude profile=#MediumProfile distance=85 mode=add
-    endpart
+    // Back-left and back-right recessed hex dishes for small desk items
+    sketch name=SideDishes on=@PlaneVor(((0, 0, 1)), (0, 0, $base_h - $dish_depth))
+        polygon filletradius=$dish_corner_r pointlist=[
+            ($left_dish_x, $left_dish_y + $dish_r),
+            ($left_dish_x - $dish_r * $cos30, $left_dish_y + $dish_r * 0.5),
+            ($left_dish_x - $dish_r * $cos30, $left_dish_y - $dish_r * 0.5),
+            ($left_dish_x, $left_dish_y - $dish_r),
+            ($left_dish_x + $dish_r * $cos30, $left_dish_y - $dish_r * 0.5),
+            ($left_dish_x + $dish_r * $cos30, $left_dish_y + $dish_r * 0.5)
+        ]
+        polygon filletradius=$dish_corner_r pointlist=[
+            ($right_dish_x, $right_dish_y + $dish_r),
+            ($right_dish_x - $dish_r * $cos30, $right_dish_y + $dish_r * 0.5),
+            ($right_dish_x - $dish_r * $cos30, $right_dish_y - $dish_r * 0.5),
+            ($right_dish_x, $right_dish_y - $dish_r),
+            ($right_dish_x + $dish_r * $cos30, $right_dish_y - $dish_r * 0.5),
+            ($right_dish_x + $dish_r * $cos30, $right_dish_y + $dish_r * 0.5)
+        ]
+    endsketch
+    extrude profile=#SideDishes distance=@($dish_depth + 1) mode=cut
+endpart
 
-    // -------------------------------------------------------------
-    // 4. SHORT FRONT-RIGHT COLUMN (55mm) - Rotated 30° for Flat-to-Flat Contact
-    // -------------------------------------------------------------
-    part name=ShortRightCup
-        .translate = @vector($short_x, $short_y, $base_h)
+// -------------------------------------------------------------
+// 2. TALL BACK COLUMN (120mm)
+// -------------------------------------------------------------
+part name=TallBackCup
+    .translate = @vector(0, $tall_y, $base_h)
 
-        sketch name=ShortProfile
-            // Outer Hexagon (Rotated 30 degrees)
-            polygon pointlist=[
-                ($R_out * 0.866025, $R_out * 0.5),
-                (0, $R_out),
-                (-$R_out * 0.866025, $R_out * 0.5),
-                (-$R_out * 0.866025, -$R_out * 0.5),
-                (0, -$R_out),
-                ($R_out * 0.866025, -$R_out * 0.5)
-            ]
-            // Inner Pocket (Rotated 30 degrees)
-            polygon pointlist=[
-                ($R_in * 0.866025, $R_in * 0.5),
-                (0, $R_in),
-                (-$R_in * 0.866025, $R_in * 0.5),
-                (-$R_in * 0.866025, -$R_in * 0.5),
-                (0, -$R_in),
-                ($R_in * 0.866025, -$R_in * 0.5)
-            ]
-        endsketch
-        
-        extrude profile=#ShortProfile distance=55 mode=add
-    endpart
+    sketch name=TallProfile
+        polygon filletradius=$cup_corner_r pointlist=[
+            ($R_out * $cos30, $R_out * 0.5),
+            (0, $R_out),
+            (-$R_out * $cos30, $R_out * 0.5),
+            (-$R_out * $cos30, -$R_out * 0.5),
+            (0, -$R_out),
+            ($R_out * $cos30, -$R_out * 0.5)
+        ]
+        polygon filletradius=@($cup_corner_r * 0.5) pointlist=[
+            ($R_in * $cos30, $R_in * 0.5),
+            (0, $R_in),
+            (-$R_in * $cos30, $R_in * 0.5),
+            (-$R_in * $cos30, -$R_in * 0.5),
+            (0, -$R_in),
+            ($R_in * $cos30, -$R_in * 0.5)
+        ]
+    endsketch
+    extrude profile=#TallProfile distance=$tall_h mode=add
+endpart
 
-endassembly
+// -------------------------------------------------------------
+// 3. MEDIUM FRONT-LEFT COLUMN (65mm) - Smaller Objects
+// -------------------------------------------------------------
+part name=MediumLeftCup
+    .translate = @vector($med_x, $med_y, $base_h)
+
+    sketch name=MediumProfile
+        polygon filletradius=$cup_corner_r pointlist=[
+            ($R_out * $cos30, $R_out * 0.5),
+            (0, $R_out),
+            (-$R_out * $cos30, $R_out * 0.5),
+            (-$R_out * $cos30, -$R_out * 0.5),
+            (0, -$R_out),
+            ($R_out * $cos30, -$R_out * 0.5)
+        ]
+        polygon filletradius=@($cup_corner_r * 0.5) pointlist=[
+            ($R_in * $cos30, $R_in * 0.5),
+            (0, $R_in),
+            (-$R_in * $cos30, $R_in * 0.5),
+            (-$R_in * $cos30, -$R_in * 0.5),
+            (0, -$R_in),
+            ($R_in * $cos30, -$R_in * 0.5)
+        ]
+    endsketch
+    extrude profile=#MediumProfile distance=$med_h mode=add
+endpart
+
+// -------------------------------------------------------------
+// 4. SHORT FRONT-RIGHT COLUMN (32mm) - Base-Level Pocket + Front Notch
+// -------------------------------------------------------------
+part name=ShortRightCup
+    .translate = @vector($short_x, $short_y, $base_h)
+
+    sketch name=ShortOuterProfile
+        polygon filletradius=$cup_corner_r pointlist=[
+            ($R_out * $cos30, $R_out * 0.5),
+            (0, $R_out),
+            (-$R_out * $cos30, $R_out * 0.5),
+            (-$R_out * $cos30, -$R_out * 0.5),
+            (0, -$R_out),
+            ($R_out * $cos30, -$R_out * 0.5)
+        ]
+    endsketch
+    extrude profile=#ShortOuterProfile distance=$short_h mode=add
+
+    // Shallow pocket with floor nearly flush with ThickBasePlate
+    sketch name=ShortPocketProfile on=@PlaneVor(((0, 0, 1)), (0, 0, $short_floor_h))
+        polygon filletradius=@($cup_corner_r * 0.5) pointlist=[
+            ($R_in * $cos30, $R_in * 0.5),
+            (0, $R_in),
+            (-$R_in * $cos30, $R_in * 0.5),
+            (-$R_in * $cos30, -$R_in * 0.5),
+            (0, -$R_in),
+            ($R_in * $cos30, -$R_in * 0.5)
+        ]
+    endsketch
+    extrude profile=#ShortPocketProfile distance=@($short_pocket_depth + 1) mode=cut
+
+    // Support-free front-right finger-access notch with retaining lip
+    sketch name=ShortScoopProfile on=@PlaneVor(((0, 0, 1)), (0, 0, $scoop_z))
+        pline closed=true pointlist=[
+            ($scoop_cx - $scoop_hw * $scoop_tx + $scoop_din * $scoop_nx, $scoop_cy - $scoop_hw * $scoop_ty + $scoop_din * $scoop_ny),
+            ($scoop_cx + $scoop_hw * $scoop_tx + $scoop_din * $scoop_nx, $scoop_cy + $scoop_hw * $scoop_ty + $scoop_din * $scoop_ny),
+            ($scoop_cx + $scoop_hw * $scoop_tx + $scoop_dout * $scoop_nx, $scoop_cy + $scoop_hw * $scoop_ty + $scoop_dout * $scoop_ny),
+            ($scoop_cx - $scoop_hw * $scoop_tx + $scoop_dout * $scoop_nx, $scoop_cy - $scoop_hw * $scoop_ty + $scoop_dout * $scoop_ny)
+        ]
+    endsketch
+    extrude profile=#ShortScoopProfile distance=@($short_h - $scoop_z + 1) mode=cut
+endpart
