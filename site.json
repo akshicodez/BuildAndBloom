@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "siteCode": "build-and-bloom",
+  "title": "Build & Bloom",
+  "description": "Akshita’s design journal: everyday problems explored through CAD, code, 3D printing and iteration.",
+  "theme": "emerald",
+  "home": "/",
+  "navigation": [
+    {
+      "caption": "The journal",
+      "url": "/#journal"
+    },
+    {
+      "caption": "The process",
+      "url": "/#process"
+    },
+    {
+      "caption": "Source code ↗",
+      "url": "https://github.com/akshicodez/BuildAndBloom"
+    }
+  ],
+  "footer": "shared/footer.md"
+}
